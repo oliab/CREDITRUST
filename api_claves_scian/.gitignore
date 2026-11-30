@@ -1,0 +1,36 @@
+# ---- Secretos -------------------------------------------------------------
+.openai_key
+.openai_key.*
+.Renviron
+.env
+
+# ---- Artefactos que la API escribe en su directorio de trabajo ------------
+# (ver README, "Deuda conocida" #2: el servicio los sobreescribe en CADA
+# peticion y contienen el payload real del caller: RFCs de clientes)
+datos_entrada.json
+resultado_1.csv
+resultados_match.csv
+_entrada_real_*.json
+*.log
+
+# ---- Respaldos que el propio codigo genera --------------------------------
+# tablero/api.R y 05_actualizar_catalogo.R versionan el catalogo copiandolo
+# con sufijo de fecha. El historial va en git, no en el directorio.
+*.bak
+*.bak_*
+*.backup_*
+*.ARREGLADO_*
+catalogos/altas_rechazadas.csv
+
+# ---- Datos de clientes ----------------------------------------------------
+datos.csv
+prueba.csv
+test_input.json
+
+# ---- R / RStudio / macOS --------------------------------------------------
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+*.Rproj
+.DS_Store

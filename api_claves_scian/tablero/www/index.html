@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tablero · Catálogo SAT↔SCIAN</title>
+<style>
+  :root{ --bg:#0f1419; --panel:#1a2129; --line:#2b3540; --txt:#e6edf3; --muted:#8b98a5;
+         --accent:#3b82f6; --green:#22c55e; --red:#ef4444; --amber:#f59e0b; }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+       background:var(--bg);color:var(--txt);font-size:14px}
+  header{padding:16px 24px;border-bottom:1px solid var(--line);display:flex;
+         align-items:baseline;gap:14px}
+  header h1{font-size:18px;margin:0}
+  header .sub{color:var(--muted);font-size:13px}
+  .wrap{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;padding:18px 24px;
+        max-width:1600px;margin:0 auto}
+  @media(max-width:1050px){.wrap{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+  .panel h2{font-size:14px;margin:0 0 12px;text-transform:uppercase;letter-spacing:.05em;
+            color:var(--muted)}
+  input,button{font-family:inherit;font-size:14px}
+  input[type=text]{background:#0d1117;border:1px solid var(--line);color:var(--txt);
+        padding:9px 11px;border-radius:7px;width:100%}
+  input:focus{outline:none;border-color:var(--accent)}
+  td input[type=text]{padding:5px 7px}
+  button{cursor:pointer;border:none;border-radius:7px;padding:9px 16px;font-weight:600}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-green{background:var(--green);color:#06210f}
+  .btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}
+  .mini{padding:4px 10px;font-size:12px}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  .row{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+  .row .grow{flex:1}
+  .cod{width:130px !important}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--panel);z-index:1}
+  .scroll{max-height:440px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+  .pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;font-weight:600}
+  .pill.green{background:rgba(34,197,94,.15);color:#4ade80}
+  .pill.red{background:rgba(239,68,68,.15);color:#f87171}
+  .pill.amber{background:rgba(245,158,11,.15);color:#fbbf24}
+  .muted{color:var(--muted)}
+  .results .block{margin-bottom:14px}
+  .toast{position:fixed;bottom:20px;right:20px;background:var(--panel);
+         border:1px solid var(--line);border-left:4px solid var(--green);
+         padding:12px 18px;border-radius:8px;opacity:0;transform:translateY(10px);
+         transition:.25s;max-width:420px;z-index:10}
+  .toast.show{opacity:1;transform:none}
+  .toast.err{border-left-color:var(--red)}
+  code{background:#0d1117;padding:1px 6px;border-radius:5px;color:#7dd3fc}
+  .count{font-size:12px;color:var(--muted);margin-left:8px}
+  .del{color:var(--red);cursor:pointer;font-weight:700}
+  .ico{cursor:pointer;font-size:14px;margin-right:8px;user-select:none}
+  .ico:hover{opacity:.7}
+  .act{white-space:nowrap}
+  .editform{display:flex;flex-direction:column;gap:8px;padding:8px 4px}
+  .editform label{display:flex;flex-direction:column;gap:3px;font-size:11px;
+    text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  .editform .erow{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+  .editform .erow label{flex:0 0 auto}
+  .cod3{width:90px !important}
+</style>
+</head>
+<body>
+<header>
+  <h1>Tablero · Catálogo SAT↔SCIAN</h1>
+  <span class="sub">Mapeo actividad del SAT ↔ clave SCIAN · <span id="catCount">cargando…</span></span>
+</header>
+
+<div class="wrap">
+  <!-- IZQUIERDA: catalogo (ver / editar / borrar) -->
+  <div class="panel">
+    <h2>Catálogo actual · editar ✏️ · borrar 🗑️</h2>
+    <div class="row">
+      <input type="text" id="search" class="grow" placeholder="Buscar actividad, código o título…">
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr>
+          <th>Actividad del SAT</th><th>SCIAN</th><th>Reducido</th>
+          <th>Título reducido</th><th></th>
+        </tr></thead>
+        <tbody id="catBody"></tbody>
+      </table>
+    </div>
+    <div class="count" id="catShown"></div>
+  </div>
+
+  <!-- DERECHA: agregar -->
+  <div class="panel">
+    <h2>Agregar actividades nuevas</h2>
+    <div class="row">
+      <input type="text" id="inActividad" class="grow" placeholder="Actividad del SAT (texto del RFC)">
+      <input type="text" id="inCodigo" class="cod" placeholder="SCIAN 6 díg" maxlength="6">
+      <button class="btn-primary" id="btnAdd">Agregar</button>
+    </div>
+    <p class="muted" style="margin:.2em 0 12px">Aporta la actividad y la clave SCIAN de 6 dígitos. La descripción, el código reducido y el título se derivan y validan automáticamente contra el SCIAN oficial.</p>
+
+    <div class="scroll" style="max-height:200px">
+      <table>
+        <thead><tr><th>Actividad</th><th>SCIAN</th><th></th></tr></thead>
+        <tbody id="stageBody"><tr><td colspan="3" class="muted">Sin filas en la lista…</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="row" style="margin-top:14px">
+      <button class="btn-primary" id="btnValidar">Validar</button>
+      <button class="btn-green" id="btnAplicar" disabled>Aplicar al catálogo</button>
+      <button class="btn-ghost" id="btnClear">Limpiar</button>
+    </div>
+
+    <div class="results" id="results"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let CAT = [];           // catalogo completo
+let STAGE = [];         // filas en staging {actividad, codigo}
+let VALIDATED = null;   // ultimo resultado de /api/validar
+let EDITING = null;     // indice (en CAT) de la fila en edicion
+
+// PLACEHOLDER: no es el token de produccion. Sustituyelo por el valor real
+// al desplegar (debe coincidir con TABLERO_TOKEN del servidor), o pasalo en
+// la URL como ?token=... sin tocar el archivo. Ojo: lo que quede escrito aqui
+// lo puede leer cualquiera que abra la pagina.
+const TOKEN = new URLSearchParams(location.search).get('token') || 'CAMBIAR_ESTE_TOKEN';
+const H = extra => Object.assign({'X-Tablero-Token':TOKEN}, extra||{});
+const $ = s => document.querySelector(s);
+const esc = s => (s==null?'':String(s)).replace(/[&<>]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const attr = s => esc(s).replace(/"/g,'&quot;');
+
+function toast(msg, err=false){
+  const t=$('#toast'); t.textContent=msg; t.className='toast show'+(err?' err':'');
+  setTimeout(()=>t.className='toast'+(err?' err':''),4000);
+}
+
+// ---- catalogo (ver / editar / borrar) ----
+async function loadCat(){
+  const r = await fetch('api/catalogo',{headers:H()}); const d = await r.json();
+  CAT = d.rows || []; EDITING = null;
+  $('#catCount').textContent = CAT.length + ' filas';
+  renderCat();
+}
+function renderCat(){
+  const q = $('#search').value.trim().toLowerCase();
+  let rows = CAT.map((r,i)=>({r,i}));
+  if(q) rows = rows.filter(({r}) =>
+    (r['Actividad del SAT']||'').toLowerCase().includes(q) ||
+    String(r['Codigo SCIAN de Actividad']||'').includes(q) ||
+    String(r['Codigo Reducido']||'').includes(q) ||
+    (r['Titulo Codigo Reducido']||'').toLowerCase().includes(q));
+  const shown = rows.slice(0,300);
+  $('#catBody').innerHTML = shown.map(({r,i})=>{
+    const act=r['Actividad del SAT'], scian=r['Codigo SCIAN de Actividad'],
+          red=r['Codigo Reducido'], tit=r['Titulo Codigo Reducido'];
+    if(EDITING===i){
+      const desc=r['Descripcion de Codigo SCIAN'];
+      return `<tr><td colspan="5"><div class="editform">
+        <label>Actividad del SAT
+          <input type="text" id="edAct" value="${attr(act)}"></label>
+        <div class="erow">
+          <label>SCIAN (6 díg)
+            <input type="text" id="edCod" class="cod" maxlength="6" value="${attr(scian)}"></label>
+          <label>Reducido
+            <input type="text" id="edRed" class="cod3" value="${attr(red)}" disabled></label>
+          <button class="mini btn-ghost" data-act="derivar">↻ Derivar textos del código</button>
+        </div>
+        <label>Título reducido
+          <input type="text" id="edTit" value="${attr(tit)}"></label>
+        <label>Descripción
+          <input type="text" id="edDesc" value="${attr(desc)}"></label>
+        <div class="erow">
+          <button class="mini btn-green" data-act="save" data-key="${attr(act)}">Guardar</button>
+          <button class="mini btn-ghost" data-act="cancel">Cancelar</button>
+        </div>
+      </div></td></tr>`;
+    }
+    return `<tr>
+      <td>${esc(act)}</td>
+      <td><code>${esc(scian)}</code></td>
+      <td><code>${esc(red)}</code></td>
+      <td>${esc(tit)}</td>
+      <td class="act">
+        <span class="ico" data-act="edit" data-idx="${i}" title="Editar">✏️</span>
+        <span class="ico" data-act="del" data-key="${attr(act)}" title="Borrar">🗑️</span>
+      </td></tr>`;
+  }).join('') || '<tr><td colspan="5" class="muted">Sin resultados.</td></tr>';
+  $('#catShown').textContent = `Mostrando ${shown.length} de ${rows.length}` +
+    (rows.length>300?' (primeras 300 — usa el buscador)':'');
+}
+
+// editar / borrar (delegacion de eventos)
+$('#catBody').addEventListener('click', async e=>{
+  const el = e.target.closest('[data-act]'); if(!el) return;
+  const act = el.dataset.act;
+  if(act==='edit'){ EDITING = +el.dataset.idx; renderCat(); $('#edAct')?.focus(); }
+  else if(act==='cancel'){ EDITING = null; renderCat(); }
+  else if(act==='derivar'){
+    const cod = $('#edCod').value.trim();
+    if(!/^\d{6}$/.test(cod)){ toast('Pon una clave SCIAN de 6 dígitos para derivar',true); return; }
+    const r = await fetch('api/derivar?codigo='+encodeURIComponent(cod),{headers:H()});
+    const d = await r.json();
+    if(d.ok){ $('#edRed').value=d.cod3; $('#edTit').value=d.tit_red; $('#edDesc').value=d.desc;
+      toast('Textos derivados del código '+d.cod6); }
+    else toast(d.msg||'No se pudo derivar', true);
+  }
+  else if(act==='save'){
+    const key = el.dataset.key;
+    const nuevaAct = $('#edAct').value.trim();
+    const nuevoCod = $('#edCod').value.trim();
+    if(!nuevaAct){ toast('La actividad no puede quedar vacía',true); return; }
+    if(!/^\d{6}$/.test(nuevoCod)){ toast('La clave SCIAN debe tener 6 dígitos',true); return; }
+    const r = await fetch('api/modificar',{method:'POST',headers:H({'Content-Type':'application/json'}),
+      body:JSON.stringify({key, actividad:nuevaAct, codigo:nuevoCod,
+        tit_red:$('#edTit').value.trim(), desc:$('#edDesc').value.trim()})});
+    const d = await r.json();
+    if(d.ok){ toast(`✓ Modificada · ${d.fila.cod3} · backup ${d.backup}`); await loadCat(); }
+    else toast(d.msg||'No se pudo modificar', true);
+  }
+  else if(act==='del'){
+    const key = el.dataset.key;
+    if(!confirm(`¿Borrar la actividad?\n\n"${key}"\n\nSe crea backup automático.`)) return;
+    const r = await fetch('api/borrar',{method:'POST',headers:H({'Content-Type':'application/json'}),
+      body:JSON.stringify({key})});
+    const d = await r.json();
+    if(d.ok){ toast(`✓ Borrada · total ${d.total} · backup ${d.backup}`); await loadCat(); }
+    else toast(d.msg||'No se pudo borrar', true);
+  }
+});
+
+// ---- staging (agregar) ----
+function renderStage(){
+  if(STAGE.length===0){
+    $('#stageBody').innerHTML='<tr><td colspan="3" class="muted">Sin filas en la lista…</td></tr>';
+  } else {
+    $('#stageBody').innerHTML = STAGE.map((r,i)=>`<tr>
+      <td>${esc(r.actividad)}</td><td><code>${esc(r.codigo)}</code></td>
+      <td><span class="del" data-i="${i}">✕</span></td></tr>`).join('');
+  }
+  $('#btnAplicar').disabled = true; VALIDATED=null;
+}
+function addStage(){
+  const a=$('#inActividad').value.trim(), c=$('#inCodigo').value.trim();
+  if(!a){toast('Falta la actividad',true);return;}
+  if(!/^\d{6}$/.test(c)){toast('La clave SCIAN debe tener 6 dígitos',true);return;}
+  STAGE.push({actividad:a,codigo:c});
+  $('#inActividad').value=''; $('#inCodigo').value=''; $('#inActividad').focus();
+  renderStage(); $('#results').innerHTML='';
+}
+
+// ---- validar / aplicar altas ----
+async function validar(){
+  if(STAGE.length===0){toast('Agrega al menos una fila',true);return;}
+  const r = await fetch('api/validar',{method:'POST',headers:H({'Content-Type':'application/json'}),
+    body:JSON.stringify(STAGE)});
+  const d = await r.json(); VALIDATED=d;
+  renderResults(d);
+  $('#btnAplicar').disabled = !(d.n_nuevas>0);
+  toast(`Validado: ${d.n_nuevas} nuevas, ${d.n_ya} ya existían, ${d.n_rech} rechazadas`);
+}
+function asArr(x){ return Array.isArray(x)?x : (x&&x.actividad!==undefined?[x]:[]); }
+function renderResults(d){
+  const nuevas=asArr(d.nuevas), rech=asArr(d.rechazadas), ya=asArr(d.ya);
+  let h=`<div class="block"><span class="pill green">${d.n_nuevas} a agregar</span></div>`;
+  if(nuevas.length){
+    h+=`<div class="scroll" style="max-height:200px"><table><thead><tr>
+      <th>Actividad</th><th>SCIAN</th><th>Red.</th><th>Título reducido</th></tr></thead><tbody>`+
+      nuevas.map(r=>`<tr><td>${esc(r.actividad)}</td><td><code>${esc(r.cod6)}</code></td>
+        <td><code>${esc(r.cod3)}</code></td><td>${esc(r.tit_red)}</td></tr>`).join('')+
+      `</tbody></table></div>`;
+  }
+  if(rech.length){
+    h+=`<div class="block" style="margin-top:12px"><span class="pill red">${d.n_rech} rechazadas</span>
+      <table style="margin-top:6px"><tbody>`+
+      rech.map(r=>`<tr><td>${esc(r.actividad)}</td><td><code>${esc(r.cod6)}</code></td>
+        <td class="muted">${esc(r.motivo)}</td></tr>`).join('')+`</tbody></table></div>`;
+  }
+  if(ya.length){
+    h+=`<div class="block" style="margin-top:12px"><span class="pill amber">${d.n_ya} ya existían</span>
+      <table style="margin-top:6px"><tbody>`+
+      ya.map(r=>`<tr><td>${esc(r.actividad)}</td><td><code>${esc(r.cod6)}</code></td></tr>`).join('')+
+      `</tbody></table></div>`;
+  }
+  $('#results').innerHTML=h;
+}
+async function aplicar(){
+  if(!VALIDATED||VALIDATED.n_nuevas<1){toast('Primero valida',true);return;}
+  if(!confirm(`¿Agregar ${VALIDATED.n_nuevas} actividad(es) al catálogo? Se crea backup automático.`))return;
+  const r = await fetch('api/aplicar',{method:'POST',headers:H({'Content-Type':'application/json'}),
+    body:JSON.stringify(STAGE)});
+  const d = await r.json();
+  if(d.ok){
+    toast(`✓ ${d.agregadas} agregadas · total ${d.total} · backup ${d.backup}`);
+    STAGE=[]; renderStage(); $('#results').innerHTML=''; await loadCat();
+  } else { toast(d.msg||'No se aplicó nada',true); }
+}
+
+// ---- eventos ----
+$('#btnAdd').onclick=addStage;
+$('#inCodigo').addEventListener('keydown',e=>{if(e.key==='Enter')addStage();});
+$('#inActividad').addEventListener('keydown',e=>{if(e.key==='Enter')$('#inCodigo').focus();});
+$('#search').addEventListener('input',renderCat);
+$('#btnValidar').onclick=validar;
+$('#btnAplicar').onclick=aplicar;
+$('#btnClear').onclick=()=>{STAGE=[];renderStage();$('#results').innerHTML='';};
+$('#stageBody').addEventListener('click',e=>{
+  if(e.target.classList.contains('del')){STAGE.splice(+e.target.dataset.i,1);renderStage();}});
+
+loadCat();
+</script>
+</body>
+</html>

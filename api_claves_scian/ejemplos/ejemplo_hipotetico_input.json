@@ -1,0 +1,65 @@
+[
+  {
+    "CompanyId": 101,
+    "CompanyName": "Distribuidora La Esperanza SA de CV",
+    "Rfc": "DLE180315AB1",
+    "EconomicActivities": [
+      {
+        "Name": "Comercio al por mayor de abarrotes",
+        "Order": 1,
+        "StartDate": "2018-03-15T00:00:00+00:00",
+        "EndDate": null,
+        "Percentage": 70
+      },
+      {
+        "Name": "Otro autotransporte local de carga general",
+        "Order": 2,
+        "StartDate": "2020-01-10T00:00:00+00:00",
+        "EndDate": null,
+        "Percentage": 30
+      }
+    ]
+  },
+  {
+    "CompanyId": 102,
+    "CompanyName": "Constructora del Norte SA de CV",
+    "Rfc": "CNO200810XY2",
+    "EconomicActivities": [
+      {
+        "Name": "Construcción de obras de urbanización",
+        "Order": 1,
+        "StartDate": "2020-08-10T00:00:00+00:00",
+        "EndDate": null,
+        "Percentage": 60
+      },
+      {
+        "Name": "Agencias de publicidad",
+        "Order": 2,
+        "StartDate": "2021-05-01T00:00:00+00:00",
+        "EndDate": null,
+        "Percentage": 25
+      },
+      {
+        "Name": "Servicios de consultoría en administración",
+        "Order": 3,
+        "StartDate": "2022-01-01T00:00:00+00:00",
+        "EndDate": null,
+        "Percentage": 15
+      }
+    ]
+  },
+  {
+    "CompanyId": 103,
+    "CompanyName": null,
+    "Rfc": "MAMR850412PQ3",
+    "EconomicActivities": [
+      {
+        "Name": "Asalariado",
+        "Order": 1,
+        "StartDate": "2010-06-01T00:00:00+00:00",
+        "EndDate": null,
+        "Percentage": 100
+      }
+    ]
+  }
+]

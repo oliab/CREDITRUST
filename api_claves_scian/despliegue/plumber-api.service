@@ -1,0 +1,29 @@
+; Copia de /etc/systemd/system/plumber-api.service en el servidor de produccion
+; (tal como esta instalada; no se modifico nada al traerla al repositorio).
+;
+; Instalar:
+;   sudo cp despliegue/plumber-api.service /etc/systemd/system/
+;   sudo systemctl daemon-reload
+;   sudo systemctl enable --now plumber-api.service
+;
+; NOTA: la unidad no define OPENAI_API_KEY. El Proceso 2 la toma del archivo
+; .openai_key en WorkingDirectory (ver scripts/04_codigo_reducido.R). Si se
+; prefiere el entorno, agregar aqui una linea EnvironmentFile=.
+
+[Unit]
+Description=Plumber API Service - Clasificación de Actividades Económicas
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/Rscript /home/ubuntu/Credito_sectores/run_api.R
+WorkingDirectory=/home/ubuntu/Credito_sectores
+Restart=always
+RestartSec=5
+User=ubuntu
+Environment=LANG=en_US.UTF-8
+Environment=LC_ALL=en_US.UTF-8
+StandardOutput=append:/var/log/plumber-api.log
+StandardError=append:/var/log/plumber-api.err
+
+[Install]
+WantedBy=multi-user.target
